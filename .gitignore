@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+
+# Large model checkpoints, datasets, and raw eval outputs
+outputs/
+datasets/
+checkpoints/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.parquet
+*.mp4
+*.avi
+*.log
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

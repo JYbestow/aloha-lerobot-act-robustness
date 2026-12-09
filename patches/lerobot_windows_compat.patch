@@ -1,0 +1,117 @@
+diff --git a/src/lerobot/common/train_utils.py b/src/lerobot/common/train_utils.py
+index 99af64b..c3857b1 100644
+--- a/src/lerobot/common/train_utils.py
++++ b/src/lerobot/common/train_utils.py
+@@ -137,15 +137,23 @@ def update_last_checkpoint(checkpoint_dir: Path) -> None:
+ 
+     Any existing `last` symlink is replaced. The link target is relative to the checkpoints
+     directory, so the tree stays valid when the run directory is moved.
++    Falls back to copying the directory on Windows when symlink privileges are unavailable.
+ 
+     Args:
+         checkpoint_dir (Path): The checkpoint step directory the `last` link should target.
+     """
++    import shutil
++
+     last_checkpoint_dir = checkpoint_dir.parent / LAST_CHECKPOINT_LINK
+     if last_checkpoint_dir.is_symlink():
+         last_checkpoint_dir.unlink()
++    elif last_checkpoint_dir.exists():
++        shutil.rmtree(last_checkpoint_dir)
+     relative_target = checkpoint_dir.relative_to(checkpoint_dir.parent)
+-    last_checkpoint_dir.symlink_to(relative_target)
++    try:
++        last_checkpoint_dir.symlink_to(relative_target)
++    except OSError:
++        shutil.copytree(checkpoint_dir, last_checkpoint_dir)
+ 
+ 
+ # ---------------------------------------------------------------------------------------------
+diff --git a/src/lerobot/datasets/video_utils.py b/src/lerobot/datasets/video_utils.py
+index 9dcd681..0c00de9 100644
+--- a/src/lerobot/datasets/video_utils.py
++++ b/src/lerobot/datasets/video_utils.py
+@@ -221,6 +221,7 @@ def decode_video_frames_pyav(
+     # https://pyav.basswood-io.com/docs/stable/api/container.html#av.container.InputContainer.seek
+     with av.open(video_path) as container:
+         stream = container.streams.video[0]
++        stream.thread_count = 1
+         # Seek to the nearest keyframe at or before `first_ts` with a 1 frame margin
+         container.seek(
+             round(first_ts / stream.time_base) - 1,
+diff --git a/src/lerobot/policies/pretrained.py b/src/lerobot/policies/pretrained.py
+index 4449d3f..e8b212b 100644
+--- a/src/lerobot/policies/pretrained.py
++++ b/src/lerobot/policies/pretrained.py
+@@ -283,19 +283,20 @@ class PreTrainedPolicy(nn.Module, HubMixin, abc.ABC):
+             raise FileNotFoundError(
+                 f"{root} holds neither {SAFETENSORS_SINGLE_FILE} nor {SAFETENSORS_INDEX_FILE}"
+             )
++        hub_repo_id = Path(model_id).as_posix()
+         try:
+-            return [Path(hf_hub_download(repo_id=model_id, filename=SAFETENSORS_SINGLE_FILE, **hub_kwargs))]
++            return [Path(hf_hub_download(repo_id=hub_repo_id, filename=SAFETENSORS_SINGLE_FILE, **hub_kwargs))]
+         except EntryNotFoundError:
+             pass
+         try:
+-            index = Path(hf_hub_download(repo_id=model_id, filename=SAFETENSORS_INDEX_FILE, **hub_kwargs))
++            index = Path(hf_hub_download(repo_id=hub_repo_id, filename=SAFETENSORS_INDEX_FILE, **hub_kwargs))
+         except EntryNotFoundError as e:
+             raise FileNotFoundError(
+                 f"Neither {SAFETENSORS_SINGLE_FILE} nor {SAFETENSORS_INDEX_FILE} found on the "
+-                f"HuggingFace Hub in {model_id}"
++                f"HuggingFace Hub in {hub_repo_id}"
+             ) from e
+         return [
+-            Path(hf_hub_download(repo_id=model_id, filename=name, **hub_kwargs))
++            Path(hf_hub_download(repo_id=hub_repo_id, filename=name, **hub_kwargs))
+             for name in safetensors_shard_names(index)
+         ]
+ 
+diff --git a/src/lerobot/processor/pipeline.py b/src/lerobot/processor/pipeline.py
+index 6cfd0c1..cae349b 100644
+--- a/src/lerobot/processor/pipeline.py
++++ b/src/lerobot/processor/pipeline.py
+@@ -912,9 +912,10 @@ class DataProcessorPipeline[TInput, TOutput](HubMixin):
+ 
+         else:
+             # Hub: download specified config
++            hub_repo_id = model_path.as_posix()
+             try:
+                 config_path = hf_hub_download(
+-                    repo_id=model_id,
++                    repo_id=hub_repo_id,
+                     filename=config_filename,
+                     repo_type="model",
+                     **hub_download_kwargs,
+@@ -924,10 +925,10 @@ class DataProcessorPipeline[TInput, TOutput](HubMixin):
+                     return json.load(f), Path(config_path).parent
+ 
+             except Exception as e:
+-                if cls._hub_model_requires_migration(model_id, hub_download_kwargs):
++                if cls._hub_model_requires_migration(hub_repo_id, hub_download_kwargs):
+                     revision = hub_download_kwargs.get("revision")
+                     cls._suggest_processor_migration(
+-                        model_id,
++                        hub_repo_id,
+                         f"Config file '{config_filename}' not found on the Hugging Face Hub",
+                         revision=revision if isinstance(revision, str) else None,
+                     )
+@@ -1393,7 +1394,7 @@ class DataProcessorPipeline[TInput, TOutput](HubMixin):
+         else:
+             # Download from Hub
+             state_path = hf_hub_download(
+-                repo_id=model_id,
++                repo_id=Path(model_id).as_posix(),
+                 filename=(Path(config_filename).parent / state_filename).as_posix(),
+                 repo_type="model",
+                 **hub_download_kwargs,
+@@ -1535,7 +1536,7 @@ class DataProcessorPipeline[TInput, TOutput](HubMixin):
+         """
+         try:
+             config_path = hf_hub_download(
+-                repo_id=model_id,
++                repo_id=Path(model_id).as_posix(),
+                 filename="config.json",
+                 repo_type="model",
+                 **hub_download_kwargs,
