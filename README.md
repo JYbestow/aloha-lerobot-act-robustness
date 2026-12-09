@@ -311,8 +311,6 @@ Or run the full unattended experiment queues with automatic 5K checkpoint resume
 
 ---
 
-## Author & License
-
-Built by **Jingyu Huang** (Mechanical Engineering, Zhejiang University, Class of 2027) — transitioning from real-world ROS xArm 6 + RealSense D415 robotic grasping to end-to-end visuomotor imitation learning, simulation data pipelines, and OOD robustness engineering.
+## License
 
 Released under the [MIT License](LICENSE).
