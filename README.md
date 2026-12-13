@@ -2,7 +2,7 @@
 
 # ALOHA LeRobot Manipulation Robustness Benchmark
 
-**Dual-Algorithm Imitation Learning (ACT vs. Diffusion Policy) · Closed-Loop DR Data Pipeline (`LeRobotDataset v3.0`) · 4-Condition OOD Stress-Testing & Precision Peg-in-Hole on a Single 8 GB Consumer GPU**
+**Visuomotor Imitation Learning (ACT vs. Diffusion Policy) · Flow-Matching VLA Fine-Tuning (SmolVLA) · Closed-Loop DR Data Pipeline (`LeRobotDataset v3.0`) · 4-Condition OOD Stress-Testing & On-Policy RL (PPO) Baseline on a Single 8 GB Consumer GPU**
 
 [![Python 3.12](https://img.shields.io/badge/Python-3.12.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch 2.11+cu128](https://img.shields.io/badge/PyTorch-2.11.0%2Bcu128-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
@@ -15,6 +15,7 @@
 [Key Takeaways](#-tldr-key-empirical-findings) ·
 [Engineering Architecture](#-repository-structure--engineering-modules) ·
 [Benchmark Tables](#-quantitative-benchmark-results) ·
+[SmolVLA & PPO Extensions](#-extension-flow-matching-vla-smolvla--on-policy-rl-ppo) ·
 [Failure & Pitfall Post-Mortem](#-engineering-post-mortem--pitfall-log) ·
 [Quick Start](#-quick-start--reproduction)
 
@@ -30,6 +31,7 @@ Most entry-level robotic manipulation demos stop at running an official checkpoi
 2. **Closed-Loop Domain Randomization (DR) Data Pipeline** ([collect_dr_data.py](scripts/collect_dr_data.py) & [merge_lerobot_datasets.py](scripts/merge_lerobot_datasets.py)): Generates 14-DoF bimanual trajectories with a real-time Mocap scripted expert, converts gripper commands into real clamping forces (`normalize_puppet_gripper_position`), verifies closed-loop joint-space execution (`max_reward == 4`), filters **50 verified DR episodes** from 523 attempts, and streams a unified **100-episode H.264 `LeRobotDataset v3.0`** (`Mix-100`).
 3. **Systematic Mechanism Ablation & Head-to-Head Policy Benchmark**: Quantifies ACT (`chunk_size`, `Open-Loop` vs. `RHC-20` vs. `Temporal Ensembling`, data scaling $N \in \{10, 25, 50\}$, photometric-only vs. affine augmentation, `Mix-100`) against **Diffusion Policy** (`DDPM-100` vs. `DDIM-16`) across both handover and millimeter-scale peg-in-hole assembly.
 4. **Native Windows + Blackwell (`sm_120`) Compatibility Patch** ([patches/lerobot_windows_compat.patch](patches/lerobot_windows_compat.patch)): Minimal 4-file patch (`+21 / -10` LOC) resolving Hub `WindowsPath` backslash bugs, symlink `WinError 1314`, OpenBLAS multiprocessing crashes, and PyAV `libdav1d` multi-threaded native OOM.
+5. **Flow-Matching VLA Fine-Tuning (`SmolVLA`) & On-Policy RL (`PPO`) Extensions** ([run_smolvla_comparison.ps1](scripts/run_smolvla_comparison.ps1), [summarize_smolvla_budget.py](scripts/summarize_smolvla_budget.py), [train_reacher_ppo.py](scripts/train_reacher_ppo.py)): Action-expert fine-tuning of 450M `SmolVLA` (`1.95 GiB` peak VRAM, `0/20 → 9/20 & 6/20` across two fixed seed sets on `AlohaTransferCube-v0`) plus a reproducible dual-seed `PPO` continuous-control verification baseline on MuJoCo `Reacher-v5`.
 
 ---
 
@@ -73,6 +75,8 @@ All clips are synchronized side-by-side (`2×` playback, 15 fps, two-pass FFmpeg
 - **Temporal Ensembling (`m=0.01`) cuts action jitter by `26×`** (`d2: 0.001571 → 0.000060` on `TransferCube`; `0.001035 → 0.000040` on `Insertion`) while lifting `TransferCube` ID from `70% → 80%`, at the cost of reducing effective frequency from `1036 Hz → 86.4 Hz`.
 - **ACT vs. Diffusion Policy on 8 GB VRAM**: ACT (`52M`, `2.10 GB` VRAM) converges **2× faster** (`10K` vs. `20K`), stays well above the **50 Hz real-time budget** (`p99 = 10.4–17.5 ms`), and outperforms Diffusion on 50-demo `AlohaInsertion-v0` (`35%` vs. `20%` ID). Diffusion (`76.4M`, `4.91 GB` VRAM) exhibits a sharp accuracy-latency cliff: `DDPM-100` reaches `95%` ID with smooth trajectories (`d2=0.000405`) but stalls **`921.6 ms` (`33.9 Hz` < 50 Hz)**, while `DDIM-16` speeds up `7.1×` (`217.9 Hz`) at the cost of `-25%` ID and `10.7×` higher jitter (and `0%` on `Insertion`).
 - **Closing Experiment (`Mix-100 20K`: 50 Scripted + 50 DR)**: Merging 50 fast scripted demos (~220 steps) with 50 slow high-grip DR demos (~320 steps) rescues pure-DR ID from `15–20% → 85.0%` (Open-Loop), while exposing deterministic `z=0` ACT's boundary on heterogeneous dual-expert data—`RHC-20` oscillates between fast/slow modes on ID (`15%`), yet breaks the `0%` visual ceiling (`25.0%`) and achieves `10.0%` physics OOD (`8/20` heavy-object lifts).
+- **Flow-Matching VLA Short-Budget Fine-Tuning (`SmolVLA`, 450M, `1.95 GiB` VRAM)**: Freezing the VLM backbone and updating only the Flow-Matching Action Expert + State Projection (`bs=1`) lifts `AlohaTransferCube-v0` handover success from `0/20` (pretrained baseline and `1K` steps) to **`9/20` (`45.0%`, seeds 1000–1019)** and **`6/20` (`30.0%`, seeds 2000–2019)** at `5K` steps (logged Flow-Matching MSE loss `2.192 → 0.034`), clearly separating offline loss convergence from closed-loop task completion.
+- **Note on Throughput Metric**: Effective frequency (`step/s` / `Hz` in Table 3) measures offline policy-call throughput (`chunk_size / chunk_inference_time`) on RTX 5060 Laptop rather than real-robot hardware control loop rate; `p99` single-chunk latency directly reflects real-time blocking risk against a 50 Hz (`20 ms`) budget.
 
 ---
 
@@ -80,7 +84,7 @@ All clips are synchronized side-by-side (`2×` playback, 15 fps, two-pass FFmpeg
 
 ```text
 aloha-lerobot-act-robustness/
-├── figures/                                   # 5 publication-grade 300-DPI PNGs + 3 side-by-side GIFs
+├── figures/                                   # 9 publication-grade PNGs + 3 side-by-side GIFs
 │   ├── gif1_ood_physics_baseline_vs_dr.gif
 │   ├── gif2_act_vs_diffusion_transfer.gif
 │   ├── gif3_insertion_act_ol_vs_rhc20.gif
@@ -88,7 +92,11 @@ aloha-lerobot-act-robustness/
 │   ├── fig2_ood_robustness_matrix.png
 │   ├── fig3_failure_stage_breakdown.png
 │   ├── fig4_smoothness_vs_success_pareto.png
-│   └── fig5_act_vs_diffusion_head2head.png
+│   ├── fig5_act_vs_diffusion_head2head.png
+│   ├── fig6_smolvla_training_curves.png       # SmolVLA 1K vs 5K Flow-Matching loss & LR schedule
+│   ├── fig7_smolvla_eval_comparison.png       # SmolVLA Base / 1K / 5K dual-seed evaluation
+│   ├── fig8_ppo_reacher_seed42.png            # PPO Reacher-v5 learning curve (seed 42)
+│   └── fig9_ppo_reacher_seed43.png            # PPO Reacher-v5 learning curve (seed 43)
 ├── patches/
 │   └── lerobot_windows_compat.patch           # 4-file (+21/-10 LOC) Windows + libdav1d patch for LeRobot 0.7.1
 ├── scripts/
@@ -97,6 +105,9 @@ aloha-lerobot-act-robustness/
 │   ├── merge_lerobot_datasets.py              # Single-thread PyArrow+PyAV dataset merger -> Mix-100 LeRobotDataset v3.0
 │   ├── plot_ablations.py                      # Auto-generates Figs 1–5 directly from results.json
 │   ├── make_comparison_gifs.py                # Two-pass FFmpeg synchronized side-by-side GIF generator
+│   ├── run_smolvla_comparison.ps1             # Controlled SmolVLA Base / 1K / 5K dual-seed evaluation runner
+│   ├── summarize_smolvla_budget.py            # Parses SmolVLA training logs & eval JSONs into Figs 6–7 + summary CSV/JSON
+│   ├── train_reacher_ppo.py                   # Reproducible Stable-Baselines3 PPO baseline on MuJoCo Reacher-v5
 │   ├── run_ablation_queue.ps1                 # Unattended 5K-resume queue: Day 2–3 ACT ablations
 │   ├── run_day4_queue.ps1                     # Unattended queue: ACT Photo-Only + Diffusion Policy 20K + Hz benchmarks
 │   ├── run_day5_queue.ps1                     # Unattended queue: AlohaInsertion-v0 ACT 10K + Diffusion 20K
@@ -179,7 +190,7 @@ All metrics are aggregated directly from deterministic 20-episode evaluation run
 | :--- | :---: | :---: | :---: | :---: |
 | **Standard ID Success (%)** | `70.0%` / **`100.0%`** / `80.0%` | `0.0%` → **`70.0%`** | **`95.0%`** (19/20) | **ACT OL `35.0%`** *(built-in 400-step `50%`)* / TE `25%` / RHC-20 `5%` vs. **Diff DDPM `20.0%`** / DDIM `0.0%` |
 | **OOD 3-Cond Mean (%)** | **`23.3%`** (`OL`) / `8.3%` (`RHC-20`) | `0.0%` → `1.7%` (`0/5/0%`) | — *(ID benchmark)* | **ACT OL `31.7%`** (`50% / 45% / 0%`) vs. ACT RHC-20 `1.7%` / Diff DDIM-16 `0.0%` |
-| **Effective Frequency (Hz)** | **`1036 Hz`** / **`906 Hz`** / `86.4 Hz` | `217.9 Hz` | `33.9 Hz` *(below 50 Hz)* | **ACT OL `1254 Hz`** / TE `73.6 Hz` vs. Diff DDPM `38.7 Hz` / DDIM `213.8 Hz` |
+| **Effective Policy Throughput (step/s)** | **`1036`** / **`906`** / `86.4` | `217.9` | `33.9` *(below 50 Hz)* | **ACT OL `1254`** / TE `73.6` vs. Diff DDPM `38.7` / DDIM `213.8` |
 | **Peak Chunk Latency (`p99`)** | **`10.4 ms`** / **`11.6 ms`** / `17.5 ms` | `129.1 ms` | **`921.6 ms`** *(~0.9 s stall / 32 steps)* | **ACT OL `10.3 ms`** / TE `23.5 ms` vs. Diff DDPM `797.3 ms` / DDIM `145.3 ms` |
 | **Peak Training VRAM (GB)** | **`2.10 GB`** (`52M`, `bs=8`) | `4.91 GB` (`76.4M`, `240×320`, `256-512-1024`) | `4.91 GB` | **ACT `2.10 GB`** vs. **Diffusion `4.91 GB`** |
 | **Action Smoothness `d2` (↓)** | `0.001571` / `0.001526` / **`0.000060`** | `0.046945` → `0.004342` | **`0.000405`** *(10.7× smoother than DDIM)* | **ACT TE `0.000040`** / OL `0.001035` / RHC-20 `0.007525` vs. Diff DDPM `0.002067` / DDIM `0.007029` |
@@ -190,6 +201,67 @@ All metrics are aggregated directly from deterministic 20-episode evaluation run
   <br/>
   <em>Figure 5: Head-to-head comparison of ACT vs. Diffusion Policy across convergence efficiency, 50 Hz real-time latency budget, and 4D engineering radar.</em>
 </p>
+
+---
+
+## 🤖 Extension: Flow-Matching VLA (`SmolVLA`) & On-Policy RL (`PPO`)
+
+To complement the ACT vs. Diffusion Policy benchmark within an 8 GB consumer GPU budget, two controlled extension experiments verify the **Flow-Matching VLA fine-tuning loop** and a **continuous-control on-policy RL loop**.
+
+### 1. SmolVLA Short-Budget Action-Expert Fine-Tuning (`AlohaTransferCube-v0`)
+
+- **Architecture & Adaptation**: Starts from pretrained `smolvla_base` (~450M params, SmolVLM2 Prefix + Flow-Matching Action Expert, 10-step Euler ODE, `chunk_size=50`). Maps ALOHA's single top camera (`observation.images.top → observation.images.camera1`) with 2 masked empty camera slots (`empty_cameras=2`) and 14-DoF state/action padded to `max_dim=32`. Freezes the vision encoder and VLM backbone (`freeze_vision_encoder=true`, `train_expert_only=true`, `train_state_proj=true`), training on 50 scripted demos (`20,000` frames) at `batch_size=1` (`1.95 GiB` peak PyTorch allocated VRAM; ~24m 25s for 5K steps).
+- **Controlled Budget Comparison** (all evaluations use identical feature mapping, tokenizer, and dataset statistics via [run_smolvla_comparison.ps1](scripts/run_smolvla_comparison.ps1)):
+
+| Model Checkpoint | Optimizer Steps | Eval Seed Range | Handover Success (`R4`) | Reached Contact (`R≥1`) | Reached Lift (`R≥2`) | Mean Episode Return |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Pretrained Baseline** | `0` | `1000..1019` | `0/20` (`0.0%`) | `0/20` | `0/20` | `0.00` |
+| **SmolVLA-1K** | `1,000` | `1000..1019` | `0/20` (`0.0%`) | `2/20` | `1/20` | `0.30` |
+| **SmolVLA-5K** | `5,000` | `1000..1019` | **`9/20` (`45.0%`)** | `16/20` | `14/20` | `76.55` |
+| **Pretrained Baseline** | `0` | `2000..2019` | `0/20` (`0.0%`) | `0/20` | `0/20` | `0.00` |
+| **SmolVLA-5K** | `5,000` | `2000..2019` | **`6/20` (`30.0%`)** | `16/20` | `11/20` | `57.90` |
+
+<table>
+  <tr>
+    <td width="52%" align="center">
+      <img src="figures/fig6_smolvla_training_curves.png" width="100%" alt="SmolVLA 1K vs 5K Flow-Matching loss and LR curves"/>
+      <sub><b>Figure 6</b>: Logged Flow-Matching MSE loss (<code>2.192 → 0.034</code> on 5K) and auto-scaled cosine LR schedules.</sub>
+    </td>
+    <td width="48%" align="center">
+      <img src="figures/fig7_smolvla_eval_comparison.png" width="100%" alt="SmolVLA Base vs 1K vs 5K dual-seed evaluation"/>
+      <sub><b>Figure 7</b>: Closed-loop handover successes (/20) and mean return across two 20-episode seed sets.</sub>
+    </td>
+  </tr>
+</table>
+
+- **Explicit Scope & Limitations**:
+  - Single training seed (`seed=1000`), single scripted task, and one fixed language instruction; all 50 demos are used for training (no held-out validation split, no OOD or novel-instruction evaluation).
+  - `1K` and `5K` runs auto-scale cosine warmup/decay proportionally to total steps, so step-count and schedule effects are coupled.
+  - The second seed set (`2000..2019`) was added after inspecting the first set (`1000..1019`), so results are reported separately (`9/20` and `6/20`) rather than claimed as generalizable multi-task or language-generalization gains.
+
+### 2. On-Policy RL Verification Baseline (`PPO` on MuJoCo `Reacher-v5`)
+
+- **Setup** ([train_reacher_ppo.py](scripts/train_reacher_ppo.py)): `Stable-Baselines3` PPO (`MlpPolicy`, `n_steps=1024`, `batch_size=64`, `lr=3e-4`, `gamma=0.99`, `gae_lambda=0.95`) trained for `100,352` environment steps across two independent seeds (`42`, `43`) on `Reacher-v5` (10-D state, 2-D continuous torque, 50 steps/episode), with saved-checkpoint reload verification.
+
+| Training Seed | Environment Steps | Eval Before Training (10 eps) | Eval After Training (10 eps) | Reload Verified |
+| :---: | :---: | :---: | :---: | :---: |
+| `42` | `100,352` | `-13.83 ± 5.43` | **`-9.07 ± 2.93`** | Yes |
+| `43` | `100,352` | `-11.87 ± 5.54` | **`-8.37 ± 3.70`** | Yes |
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="figures/fig8_ppo_reacher_seed42.png" width="100%" alt="PPO Reacher-v5 learning curve seed 42"/>
+      <sub><b>Figure 8</b>: PPO <code>Reacher-v5</code> evaluation curve (seed 42).</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="figures/fig9_ppo_reacher_seed43.png" width="100%" alt="PPO Reacher-v5 learning curve seed 43"/>
+      <sub><b>Figure 9</b>: PPO <code>Reacher-v5</code> evaluation curve (seed 43).</sub>
+    </td>
+  </tr>
+</table>
+
+- **Scope Boundary**: This baseline validates an end-to-end on-policy RL training, deterministic evaluation, and checkpoint-reload pipeline on low-dimensional continuous control; it is **not** a robotic manipulation RL benchmark.
 
 ---
 
@@ -295,9 +367,11 @@ python scripts/make_comparison_gifs.py
 
 Or run the full unattended experiment queues with automatic 5K checkpoint resume:
 - `scripts/run_ablation_queue.ps1` (ACT Chunk / TE / Data-Scale / DR Photo)
-- `scripts/run_day4_queue.ps1` (ACT Photo-Only + Diffusion 20K + Hz benchmarks)
+- `scripts/run_day4_queue.ps1` (ACT Photo-Only + Diffusion 20K + throughput benchmarks)
 - `scripts/run_day5_queue.ps1` (`AlohaInsertion-v0` ACT 10K + Diffusion 20K)
 - `scripts/run_mix100_queue.ps1` (`Mix-100` dataset merge + 20K training & OOD eval)
+- `scripts/run_smolvla_comparison.ps1` & `scripts/summarize_smolvla_budget.py` (SmolVLA Base / 1K / 5K evaluation & plotting)
+- `python scripts/train_reacher_ppo.py --steps 100000 --seed 42` (PPO `Reacher-v5` continuous-control baseline)
 
 ---
 
