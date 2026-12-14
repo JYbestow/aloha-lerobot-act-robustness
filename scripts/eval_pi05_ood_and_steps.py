@@ -223,7 +223,18 @@ def main():
     cfg.num_inference_steps = args.num_inference_steps
 
     policy_cls = get_policy_class(cfg.type)
-    policy = policy_cls.from_pretrained(args.policy_path, config=cfg)
+    ckpt_dir = Path(args.policy_path)
+    if (ckpt_dir / "adapter_config.json").exists():
+        from peft import PeftConfig, PeftModel
+        peft_cfg = PeftConfig.from_pretrained(str(ckpt_dir))
+        base_path = peft_cfg.base_model_name_or_path or "lerobot/pi05_base"
+        print(f">>> Loading PEFT LoRA base={base_path} + adapter={ckpt_dir}...", flush=True)
+        base_policy = policy_cls.from_pretrained(base_path, config=cfg)
+        policy = PeftModel.from_pretrained(base_policy, str(ckpt_dir))
+        policy = policy.merge_and_unload()
+        print(">>> Merged LoRA adapter into base PI05 weights!", flush=True)
+    else:
+        policy = policy_cls.from_pretrained(args.policy_path, config=cfg)
     policy.to(args.device)
     policy.eval()
     if hasattr(policy, "model") and hasattr(policy.model, "config"):
