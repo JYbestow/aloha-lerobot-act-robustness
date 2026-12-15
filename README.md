@@ -2,6 +2,8 @@
 
 # ALOHA LeRobot Manipulation Robustness Benchmark
 
+**English** | [简体中文](README_zh.md)
+
 **Visuomotor Imitation Learning (ACT vs. Diffusion Policy) · Flow-Matching VLA Fine-Tuning ($\pi_{0.5}$ LoRA & SmolVLA) · 4-Condition OOD Stress-Testing & ODE Step Acceleration · Closed-Loop DR Pipeline (`LeRobotDataset v3.0`) & PPO Baseline**
 
 [![Python 3.12](https://img.shields.io/badge/Python-3.12.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -419,7 +421,7 @@ Or run the full unattended experiment queues with automatic 5K checkpoint resume
 
 | Component | Verified Spec |
 | :--- | :--- |
-| **GPU** | NVIDIA GeForce RTX 5060 Laptop (8 GB VRAM, Blackwell `sm_120`, Driver 591.91 / CUDA 13.1) |
+| **GPU (Local / Cloud)** | Local: NVIDIA GeForce RTX 5060 Laptop (8 GB VRAM, Blackwell `sm_120`, Driver 591.91 / CUDA 13.1)<br/>Cloud ($\pi_{0.5}$): NVIDIA GeForce RTX 4090 D (24 GB VRAM, Ubuntu 22.04, `torch 2.15.0+cu132`, `lerobot 0.7.1`, PEFT LoRA) |
 | **CPU / RAM** | Intel Core i7-13650HX (14C/20T) / 16 GB RAM |
 | **OS & Tooling** | Windows 11 · `uv 0.12.15` · Python 3.12.14 · `torch 2.11.0+cu128` · `lerobot 0.7.1` · `gym-aloha` / MuJoCo |
 
