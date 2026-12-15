@@ -4,7 +4,7 @@
 
 [English](README.md) | **简体中文**
 
-**视觉-动作模仿学习（ACT vs. Diffusion Policy） · Flow-Matching VLA 微调（$\pi_{0.5}$ LoRA & SmolVLA） · 4 工况 OOD 压力测试与 ODE 步数加速 · 闭环域随机化数采管线（`LeRobotDataset v3.0`） & PPO 连续控制基线**
+**视觉-动作模仿学习（ACT vs. Diffusion Policy） · Flow-Matching VLA 微调（π0.5 LoRA & SmolVLA） · 4 工况 OOD 压力测试与 ODE 步数加速 · 闭环域随机化数采管线（`LeRobotDataset v3.0`） & PPO 连续控制基线**
 
 [![Python 3.12](https://img.shields.io/badge/Python-3.12.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch 2.11+cu128](https://img.shields.io/badge/PyTorch-2.11.0%2Bcu128-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
@@ -27,13 +27,13 @@
 
 ## 项目概述
 
-大多数入门级机械臂操作 Demo 只停留在“跑通官方权重 + 标准同分布（ID）场景”。本仓库在双臂 MuJoCo ALOHA（`AlohaTransferCube-v0` 搬运交接与高接触精度 `AlohaInsertion-v0` 轴孔装配）上搭建了一套**完整、可复现、可控变量的具身操作策略工程与 OOD 评测闭环**（主体在本地原生 Windows 单卡 **8 GB RTX 5060 Laptop** 完成，4.14B $\pi_{0.5}$ 扩展实验在单卡 **24 GB RTX 4090 D** 完成）：
+大多数入门级机械臂操作 Demo 只停留在“跑通官方权重 + 标准同分布（ID）场景”。本仓库在双臂 MuJoCo ALOHA（`AlohaTransferCube-v0` 搬运交接与高接触精度 `AlohaInsertion-v0` 轴孔装配）上搭建了一套**完整、可复现、可控变量的具身操作策略工程与 OOD 评测闭环**（主体在本地原生 Windows 单卡 **8 GB RTX 5060 Laptop** 完成，4.14B π0.5 扩展实验在单卡 **24 GB RTX 4090 D** 完成）：
 
 1. **可控 4 工况 OOD 扰动评测器**（[eval_perturbed.py](scripts/eval_perturbed.py)）：正交注入**空间外环 OOD**、**视觉扰动**（光度偏移 + 高斯噪声 + `±8 px` 平移抖动）与**物理扰动**（`0.35` 低摩擦 + `2×–3×` 增重 + `0.85×` 执行器增益衰减），自动记录阶段奖励（`R0/R1/R2/R4`）、二阶动作平滑度 `d2`、CUDA 同步有效吞吐（`step/s`）与单块 `p99` 重规划延迟。
 2. **闭环域随机化（DR）数采与零泄漏合并管线**（[collect_dr_data.py](scripts/collect_dr_data.py) & [merge_lerobot_datasets.py](scripts/merge_lerobot_datasets.py)）：基于实时 Mocap 脚本专家生成 14 维双臂轨迹，通过 `normalize_puppet_gripper_position` 将夹爪指令转为真实夹持力，经关节空间闭环回放校验（`max_reward == 4`），从 523 次尝试中严格筛出 **50 条满分 DR 轨迹**，并流式合并为统一 H.264 编码的 **100 回合 `LeRobotDataset v3.0`**（`Mix-100`）。
 3. **系统化机制消融与双算法同台对比**：横向量化 **ACT**（`chunk_size`、`Open-Loop` / `RHC-20` / `Temporal Ensembling`、数据缩放 $N \in \{10, 25, 50\}$、纯光度 vs. 仿射增强、`Mix-100`）与 **Diffusion Policy**（`DDPM-100` vs. `DDIM-16`）在搬运交接与毫米级轴孔装配上的表现与实时延迟权衡。
 4. **原生 Windows + Blackwell（`sm_120`）兼容补丁**（[patches/lerobot_windows_compat.patch](patches/lerobot_windows_compat.patch)）：仅 4 文件（`+21 / -10` LOC）根治 Hub `WindowsPath` 反斜杠报错、符号链接 `WinError 1314`、OpenBLAS 多进程崩溃与 PyAV `libdav1d` 多线程原生内存溢出。
-5. **Flow-Matching VLA（$\pi_{0.5}$ & `SmolVLA`）与强化学习（`PPO`）扩展**（[eval_pi05_ood_and_steps.py](scripts/eval_pi05_ood_and_steps.py)、[run_pi05_lora_and_ablations.sh](scripts/run_pi05_lora_and_ablations.sh)、[run_smolvla_comparison.ps1](scripts/run_smolvla_comparison.ps1)、[train_reacher_ppo.py](scripts/train_reacher_ppo.py)）：在单卡 24 GB RTX 4090 D 上完成 4.14B **$\pi_{0.5}$**（`QUANTILES` 分位数归一化）微调消融（**零样本 `0%` → 冻结 VLM 仅训动作专家 `5%` → LoRA `all-linear` 双 seed `75% / 70%`**）、4 工况 OOD 压力测试与 **5× ODE 步数缩减（`10 → 2` 步：`p99 505.5 ms → 191.0 ms`，`90%` ID）**；配套本地 8 GB 显卡 **SmolVLA（450M）** 动作专家微调（`1.95 GiB`，`0/20 → 9/20 & 6/20`）与双 seed **PPO** `Reacher-v5` 连续控制基线。
+5. **Flow-Matching VLA（π0.5 & `SmolVLA`）与强化学习（`PPO`）扩展**（[eval_pi05_ood_and_steps.py](scripts/eval_pi05_ood_and_steps.py)、[run_pi05_lora_and_ablations.sh](scripts/run_pi05_lora_and_ablations.sh)、[run_smolvla_comparison.ps1](scripts/run_smolvla_comparison.ps1)、[train_reacher_ppo.py](scripts/train_reacher_ppo.py)）：在单卡 24 GB RTX 4090 D 上完成 4.14B **π0.5**（`QUANTILES` 分位数归一化）微调消融（**零样本 `0%` → 冻结 VLM 仅训动作专家 `5%` → LoRA `all-linear` 双 seed `75% / 70%`**）、4 工况 OOD 压力测试与 **5× ODE 步数缩减（`10 → 2` 步：`p99 505.5 ms → 191.0 ms`，`90%` ID）**；配套本地 8 GB 显卡 **SmolVLA（450M）** 动作专家微调（`1.95 GiB`，`0/20 → 9/20 & 6/20`）与双 seed **PPO** `Reacher-v5` 连续控制基线。
 
 ---
 
@@ -44,7 +44,7 @@
 | **ACT** *(CVAE + Transformer)* | `52M` (`52M`) | RTX 5060 8 GB (`2.10 GB`) | **`100.0%`** *(纯光度 RHC-20)* | **`55.0%`** *(OL)* / `0%` *(RHC)* | **`11.6 ms`** | 收敛最快（10K），稳守 50 Hz；`TE` 降抖动 `26×` |
 | **Diffusion Policy** *(1D UNet)* | `76.4M` (`76.4M`) | RTX 5060 8 GB (`4.91 GB`) | `95.0%` *(DDPM)* / `70%` *(DDIM)* | `5.0%` *(DDIM-16)* | `921.6 ms` / `129.1 ms` | 精度-延迟断崖：`DDIM-16` 提速 `7.1×` 但掉 `-25%` ID、抖动增 `10.7×` |
 | **SmolVLA** *(Flow-Matching VLA)* | `450M` *(动作专家)* | RTX 5060 8 GB (`1.95 GiB`) | `45.0%` / `30.0%` *(双 seed)* | — | — | 消费级 8 GB 显存跑通 VLA 微调闭环（5K `bs=1`：`0/20 → 9/20 & 6/20`） |
-| **$\pi_{0.5}$ LoRA** *(Flow-Matching VLA)* | `4.14B` (`46.1M` LoRA) | RTX 4090 D 24 GB (`13.18 GB`) | **`75.0%` / `70.0%`** *(10 步)*<br/>**`90.0%`** *(2 步 ODE)* | **`30.0%`** *(无增强)* | `505.5 ms` → **`191.0 ms`** *(2 步)* | LoRA `all-linear` 打破冻结 VLM 瓶颈（`5% → 75%`）；**5× 减步提速 `2.65×` 且无精度崩塌** |
+| **π0.5 LoRA** *(Flow-Matching VLA)* | `4.14B` (`46.1M` LoRA) | RTX 4090 D 24 GB (`13.18 GB`) | **`75.0%` / `70.0%`** *(10 步)*<br/>**`90.0%`** *(2 步 ODE)* | **`30.0%`** *(无增强)* | `505.5 ms` → **`191.0 ms`** *(2 步)* | LoRA `all-linear` 打破冻结 VLM 瓶颈（`5% → 75%`）；**5× 减步提速 `2.65×` 且无精度崩塌** |
 
 ---
 
@@ -88,7 +88,7 @@
 - **时序集成（Temporal Ensembling, `m=0.01`）将动作抖动降低 `26×`**（`TransferCube` 上 `d2: 0.001571 → 0.000060`；`Insertion` 上 `0.001035 → 0.000040`），同时将 `TransferCube` ID 从 `70%` 提至 `80%`，代价是有效吞吐从 `1036 → 86.4 step/s`。
 - **8 GB 显存下 ACT vs. Diffusion Policy**：ACT（`52M`、`2.10 GB` 显存）收敛快 **2×**（`10K` vs. `20K`）、全模式稳守 **50 Hz 实时预算**（`p99 = 10.4–17.5 ms`），且在 50 条数据的 `AlohaInsertion-v0` 上领先 Diffusion（`35%` vs. `20%`）。Diffusion（`76.4M`、`4.91 GB` 显存）存在陡峭的精度-延迟断崖：`DDPM-100` 虽达 `95%` ID 且平滑度极佳（`d2=0.000405`），但每 32 步阻塞 **`921.6 ms`（`33.9 step/s` < 50 Hz）**；切到 `DDIM-16` 提速 `7.1×`（`217.9 step/s`），却损失 `-25%` ID 并引发 `10.7×` 抖动恶化（`Insertion` 上直接掉至 `0%`）。
 - **收官混合实验（`Mix-100 20K`：50 条脚本 + 50 条 DR）**：将快节奏脚本轨迹（~220 步）与慢节奏强夹持 DR 轨迹（~320 步）混合后，开环 ID 从纯 DR 的 `15–20%` 恢复至 **`85.0%`**，同时暴露了确定性 `z=0` ACT 在异构双专家数据上的边界——`RHC-20` 在 ID 上因快/慢模式切换震荡降至 `15%`，却打破视觉 OOD 零封（`25.0%`）并在物理扰动下取得 `10.0%` 交接（`8/20` 成功抬起 3× 重物）。
-- **4.14B $\pi_{0.5}$ LoRA `all-linear` vs. 冻结 VLM 与 Flow-Matching ODE 加速（RTX 4090 D 24 GB）**：在 `AlohaTransferCube-v0`（50 demos，补算精确 `q01/q99` 保留原生 `QUANTILES` 归一化）上，冻结 PaliGemma 仅训 693M Action Expert（`lr=2.5e-5`，3K 步）尽管 loss 降至 `0.007`，双 seed 仍卡在 `5.0%`（`1/20`）；改用 **LoRA `all-linear`（`r=16`，仅 `46.1M` 可训练参数，`lr=2e-4`，2K 步，`13.18 GB` 显存）** 联合适配 SigLIP + PaliGemma + Action Expert 后，双 seed 跃升至 **`75.0%`（15/20）与 `70.0%`（14/20）**，显著超过 SmolVLA-5K（`45% / 30%`）。免重训将 Flow-Matching ODE 步数缩减 **5×（`10 → 2` 步）**，单块 `p99` 延迟降低 **2.65×（`505.5 ms → 191.0 ms`）** 且动作更平滑（`d2: 0.001479 → 0.001040`）、无精度崩塌（`18/20 = 90.0%` ID），与 Diffusion `DDPM-100 → DDIM-16` 断崖形成鲜明对照。
+- **4.14B π0.5 LoRA `all-linear` vs. 冻结 VLM 与 Flow-Matching ODE 加速（RTX 4090 D 24 GB）**：在 `AlohaTransferCube-v0`（50 demos，补算精确 `q01/q99` 保留原生 `QUANTILES` 归一化）上，冻结 PaliGemma 仅训 693M Action Expert（`lr=2.5e-5`，3K 步）尽管 loss 降至 `0.007`，双 seed 仍卡在 `5.0%`（`1/20`）；改用 **LoRA `all-linear`（`r=16`，仅 `46.1M` 可训练参数，`lr=2e-4`，2K 步，`13.18 GB` 显存）** 联合适配 SigLIP + PaliGemma + Action Expert 后，双 seed 跃升至 **`75.0%`（15/20）与 `70.0%`（14/20）**，显著超过 SmolVLA-5K（`45% / 30%`）。免重训将 Flow-Matching ODE 步数缩减 **5×（`10 → 2` 步）**，单块 `p99` 延迟降低 **2.65×（`505.5 ms → 191.0 ms`）** 且动作更平滑（`d2: 0.001479 → 0.001040`）、无精度崩塌（`18/20 = 90.0%` ID），与 Diffusion `DDPM-100 → DDIM-16` 断崖形成鲜明对照。
 - **轻量 Flow-Matching VLA 短预算微调（`SmolVLA`，450M，`1.95 GiB` 显存）**：在本地 8 GB 显卡上冻结 VLM 仅微调 Action Expert + State Projection（`bs=1`），5K 步将 `AlohaTransferCube-v0` 交接成功率由零样本与 1K 步的 `0/20` 提升至 **`9/20`（45.0%）** 与 **`6/20`（30.0%）**（Flow-Matching MSE loss `2.192 → 0.034`），清晰区分了离线 loss 下降与闭环任务完成的差异。
 - **吞吐口径说明**：表 3 中的有效策略吞吐（`step/s`）为离线策略调用吞吐换算（`chunk_size / chunk_inference_time`），**非真机硬件控制频率**；单块 `p99` 延迟直接反映相对 50 Hz（`20 ms`）预算的实时阻塞风险。
 
@@ -214,21 +214,21 @@ aloha-lerobot-act-robustness/
 
 ---
 
-## 🤖 扩展实验：Flow-Matching VLA（$\pi_{0.5}$ & `SmolVLA`）与 On-Policy RL（`PPO`）
+## 🤖 扩展实验：Flow-Matching VLA（π0.5 & `SmolVLA`）与 On-Policy RL（`PPO`）
 
-为在同任务同数据下完成从模仿学习到现代 VLA 与强化学习的横向闭环，我们在单卡 24 GB 云端 RTX 4090 D 上完成了 **4.14B $\pi_{0.5}$** 的微调策略消融、4 工况 OOD 压力测试与 5× ODE 推理加速，并在本地 8 GB RTX 5060 Laptop 上完成了 **450M `SmolVLA`** 短预算微调与双 seed **PPO** 连续控制基线。
+为在同任务同数据下完成从模仿学习到现代 VLA 与强化学习的横向闭环，我们在单卡 24 GB 云端 RTX 4090 D 上完成了 **4.14B π0.5** 的微调策略消融、4 工况 OOD 压力测试与 5× ODE 推理加速，并在本地 8 GB RTX 5060 Laptop 上完成了 **450M `SmolVLA`** 短预算微调与双 seed **PPO** 连续控制基线。
 
-### 1. $\pi_{0.5}$（4.14B）LoRA 微调消融、4 工况 OOD 与 ODE 步数加速（`AlohaTransferCube-v0`，RTX 4090 D 24 GB）
+### 1. π0.5（4.14B）LoRA 微调消融、4 工况 OOD 与 ODE 步数加速（`AlohaTransferCube-v0`，RTX 4090 D 24 GB）
 
-- **实验设置**（[run_pi05_lora_and_ablations.sh](scripts/run_pi05_lora_and_ablations.sh)、[eval_pi05_ood_and_steps.py](scripts/eval_pi05_ood_and_steps.py)）：基于预训练 `lerobot/pi05_base`（PaliGemma 3B + Gemma 300M 动作专家，`bf16` + 梯度检查点，`chunk_size=50`，`empty_cameras=2`，`observation.images.top → observation.images.base_0_rgb`），从 20,000 帧 ALOHA 数据集精确补算 `q01/q99` 分位数，完整保留 $\pi_{0.5}$ 原生 **`QUANTILES` 归一化**与 256-bin 状态文本 Prompt 编码。
+- **实验设置**（[run_pi05_lora_and_ablations.sh](scripts/run_pi05_lora_and_ablations.sh)、[eval_pi05_ood_and_steps.py](scripts/eval_pi05_ood_and_steps.py)）：基于预训练 `lerobot/pi05_base`（PaliGemma 3B + Gemma 300M 动作专家，`bf16` + 梯度检查点，`chunk_size=50`，`empty_cameras=2`，`observation.images.top → observation.images.base_0_rgb`），从 20,000 帧 ALOHA 数据集精确补算 `q01/q99` 分位数，完整保留 π0.5 原生 **`QUANTILES` 归一化**与 256-bin 状态文本 Prompt 编码。
 
-| $\pi_{0.5}$ 变体 | 可训练参数 | 峰值显存 | 步数 / Batch | `seed 1000..1019` | `seed 2000..2019` | 诊断结论 |
+| π0.5 变体 | 可训练参数 | 峰值显存 | 步数 / Batch | `seed 1000..1019` | `seed 2000..2019` | 诊断结论 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
 | **`pi05_base` 零样本** | `0` | — | `0` | `0/20` (`0.0%`) | `0/20` (`0.0%`) | 未微调的 3 视角预训练 VLA 无法零样本迁移至单视角 MuJoCo ALOHA |
 | **冻结 VLM 仅训动作专家** (`lr=2.5e-5`) | `693M` | `12.85 GB` | `3,000` (`bs=4`) | `1/20` (`5.0%`) | `1/20` (`5.0%`) | loss 虽降至 `0.007`（5/20 抬起），但冻结 SigLIP/PaliGemma + 低学习率卡住视觉-状态适配（切 RHC-20 亦为 `0%`） |
 | **LoRA `all-linear`** (`r=16, α=32, lr=2e-4`) | **`46.1M`** | **`13.18 GB`** | **`2,000`** (`bs=8`) | **`15/20` (`75.0%`)** | **`14/20` (`70.0%`)** | 联合微调 SigLIP + PaliGemma + Action Expert（`loss 0.127 → 0.003`），双 seed 交接跃升 **`5% → 75% / 70%`** |
 
-- **4 工况 OOD 压力测试（$\pi_{0.5}$ LoRA `all-linear` 2K 合并权重，10 步 ODE，每工况 20 回合，`seed=1000..1019`）**：
+- **4 工况 OOD 压力测试（π0.5 LoRA `all-linear` 2K 合并权重，10 步 ODE，每工况 20 回合，`seed=1000..1019`）**：
   - **标准 ID**：**`75.0%`**（`15/20`，`avg_max_r=3.30`，`d2=0.001479`，`p99=505.5 ms`）
   - **空间外环 OOD**：**`5.0%`**（`1/20`，`avg_max_r=0.45`）— 表明 4B VLM 预训练在单视角 50 条演示下仍无法替代工作空间数据覆盖。
   - **视觉扰动** *(光度+噪声+`±8 px`)*：**`30.0%`**（`6/20`，`avg_max_r=1.80`）— 训练未加任何光度增强仍优于 ACT RHC-20（`0%`）和 Diffusion DDIM-16（`5%`）。
@@ -316,7 +316,7 @@ aloha-lerobot-act-robustness/
 2. **定位 RHC-20 视觉崩溃真凶**：即使加满光度增强（`100%` ID、`55%` 开环视觉 OOD），`RHC-20` 在 `visual_perturb` 下仍归零，通过控制变量锁定 **`±8 px` 像素平移 + 高斯噪声**（而非亮度/对比度）是被高频闭环重规划放大的核心诱因。
 3. **`gym_aloha` 在 `AlohaInsertion-v0` 上的隐式 `TimeLimit=300` 截断 Bug**：初测 ACT 与 Diffusion 均为 `0%`，排查发现 `gym_aloha` 默认注册 `max_episode_steps=300`，而所有成功插孔均发生在 **328–358 步**；在 [eval_perturbed.py](scripts/eval_perturbed.py) 显式覆写 `max_episode_steps=400` 后，ACT 开环立刻恢复至 `35.0%`（内置 400 步评测 `50.0%`）、Diffusion DDPM-100 恢复至 `20.0%`。
 4. **接触装配模式反转与机械抖动（Dither）**：在毫米级轴孔装配中，`RHC-20` 引发 **7.3× 抖动飙升** 将销轴弹离倒角（`35% → 5%`），粗粒度 `DDIM-16` 去噪噪声同样导致对准归零；相反，微小位置/视觉扰动在开环 ACT 下起到类似机械“微振”的顺应效果（`50% / 45%`）。
-5. **$\pi_{0.5}$ 冻结 VLM 瓶颈与 PEFT 合并推理**：冻结 PaliGemma 时单视角仿真与 256-bin 状态文本无法适配（双 seed 仅 `5%`）；改用 LoRA `all-linear`（`r=16`）并在推理前执行 `merge_and_unload()` 无损合并权重，既将成功率拉升至 `75% / 70%`，又消除了 LoRA 推理延迟开销。
+5. **π0.5 冻结 VLM 瓶颈与 PEFT 合并推理**：冻结 PaliGemma 时单视角仿真与 256-bin 状态文本无法适配（双 seed 仅 `5%`）；改用 LoRA `all-linear`（`r=16`）并在推理前执行 `merge_and_unload()` 无损合并权重，既将成功率拉升至 `75% / 70%`，又消除了 LoRA 推理延迟开销。
 
 ### B. 原生 Windows + RTX 5060（`sm_120`）适配修复
 - **Blackwell `sm_120` 内核支持**：在独立 `uv` Python 3.12.14 环境中安装 **`torch 2.11.0+cu128`**。
@@ -329,7 +329,7 @@ aloha-lerobot-act-robustness/
 
 详细命令与完整无人值守队列脚本请参见英文版 [Quick Start & Reproduction](README.md#-quick-start--reproduction)，核心一键入口如下：
 - **ACT / Diffusion 4 工况评测**：`python scripts/eval_perturbed.py --task gym_aloha/AlohaTransferCube-v0 --policy_path <ckpt> --conditions id,ood_pos,visual_perturb,physics_perturb --n_episodes 20 --max_steps 400 --output_dir <out>`
-- **$\pi_{0.5}$ 云端 LoRA 微调 + OOD + ODE 步数消融**：`bash scripts/run_pi05_lora_and_ablations.sh`（需先设置 `HF_TOKEN`）
+- **π0.5 云端 LoRA 微调 + OOD + ODE 步数消融**：`bash scripts/run_pi05_lora_and_ablations.sh`（需先设置 `HF_TOKEN`）
 - **SmolVLA 双 seed 预算对比**：`powershell -File scripts/run_smolvla_comparison.ps1`
 - **PPO `Reacher-v5` 基线**：`python scripts/train_reacher_ppo.py --steps 100000 --seed 42`
 - **重绘全部图表与动图**：`python scripts/plot_ablations.py`、`python scripts/plot_pi05_results.py`、`python scripts/make_comparison_gifs.py`
@@ -341,7 +341,7 @@ aloha-lerobot-act-robustness/
 | 项目 | 实测配置 |
 | :--- | :--- |
 | **本地 GPU** | NVIDIA GeForce RTX 5060 Laptop（8 GB 显存，Blackwell `sm_120`，Driver 591.91 / CUDA 13.1） |
-| **云端 GPU（$\pi_{0.5}$）** | NVIDIA GeForce RTX 4090 D（24 GB 显存，Ubuntu 22.04，`torch 2.15.0+cu132`，`lerobot 0.7.1`，PEFT LoRA） |
+| **云端 GPU（π0.5）** | NVIDIA GeForce RTX 4090 D（24 GB 显存，Ubuntu 22.04，`torch 2.15.0+cu132`，`lerobot 0.7.1`，PEFT LoRA） |
 | **本地 CPU / 内存** | Intel Core i7-13650HX（14C/20T）/ 16 GB RAM |
 | **系统与框架** | Windows 11 · `uv 0.12.15` · Python 3.12.14 · `torch 2.11.0+cu128` · `lerobot 0.7.1` · `gym-aloha` / MuJoCo |
 

@@ -1,4 +1,4 @@
-# Verified $\pi_{0.5}$ Evaluation Records
+# Verified π0.5 Evaluation Records
 
 Raw deterministic 20-episode evaluation outputs (`AlohaTransferCube-v0`, `max_steps=400`, RTX 4090 D 24 GB) backing Figs 10–11 and the README tables:
 
