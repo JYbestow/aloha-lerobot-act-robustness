@@ -37,6 +37,17 @@ Most entry-level robotic manipulation demos stop at running an official checkpoi
 
 ---
 
+## ⚡ At-a-Glance: 4-Generation Policy Benchmark (`AlohaTransferCube-v0`, 50 Demos)
+
+| Policy Family | Params (Trainable) | Hardware & VRAM | Standard ID (20 eps) | Visual OOD | `p99` Chunk Latency | Key Engineering Takeaway |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **ACT** *(CVAE + Transformer)* | `52M` (`52M`) | RTX 5060 8 GB (`2.10 GB`) | **`100.0%`** *(Photo RHC-20)* | **`55.0%`** *(OL)* / `0%` *(RHC)* | **`11.6 ms`** | Fastest convergence (10K), well within 50 Hz; `TE` cuts jitter `26×` |
+| **Diffusion Policy** *(1D UNet)* | `76.4M` (`76.4M`) | RTX 5060 8 GB (`4.91 GB`) | `95.0%` *(DDPM)* / `70%` *(DDIM)* | `5.0%` *(DDIM-16)* | `921.6 ms` / `129.1 ms` | Sharp accuracy-latency cliff: `DDIM-16` speeds up `7.1×` but loses `-25%` ID & `10.7×` jitter |
+| **SmolVLA** *(Flow-Matching VLA)* | `450M` *(Expert)* | RTX 5060 8 GB (`1.95 GiB`) | `45.0%` / `30.0%` *(dual seed)* | — | — | Consumer 8 GB VRAM VLA loop (`0/20 → 9/20 & 6/20` in 5K `bs=1`) |
+| **$\pi_{0.5}$ LoRA** *(Flow-Matching VLA)* | `4.14B` (`46.1M` LoRA) | RTX 4090 D 24 GB (`13.18 GB`) | **`75.0%` / `70.0%`** *(10-step)*<br/>**`90.0%`** *(2-step ODE)* | **`30.0%`** *(no aug)* | `505.5 ms` → **`191.0 ms`** *(2-step)* | LoRA `all-linear` unlocks Frozen-VLM bottleneck (`5% → 75%`); **5× ODE cut speeds up `2.65×` with zero collapse** |
+
+---
+
 ## 🎬 Visual Demos (Side-by-Side)
 
 All clips are synchronized side-by-side (`2×` playback, 15 fps, two-pass FFmpeg palette optimization) generated directly from evaluation rollouts via [make_comparison_gifs.py](scripts/make_comparison_gifs.py).
@@ -104,8 +115,16 @@ aloha-lerobot-act-robustness/
 │   └── fig11_pi05_ode_step_ablation.png       # π0.5 Flow-Matching ODE steps (10/5/2) vs Diffusion cliff
 ├── patches/
 │   └── lerobot_windows_compat.patch           # 4-file (+21/-10 LOC) Windows + libdav1d patch for LeRobot 0.7.1
+├── results/                                   # Raw JSON/CSV records for π0.5 stage-1/2, 4-cond OOD & ODE step ablations
+│   ├── README.md
+│   ├── pi05_stage1/
+│   └── pi05_lora_2k/
 ├── scripts/
 │   ├── eval_perturbed.py                      # 4-condition OOD evaluator (ACT & Diffusion, TransferCube & Insertion)
+│   ├── eval_pi05_ood_and_steps.py             # π0.5 PEFT-merged 4-condition OOD & ODE step ablation evaluator
+│   ├── run_pi05_frozen_vlm_3k.sh              # Cloud 4090 D π0.5 zero-shot & frozen-VLM 3K runner
+│   ├── run_pi05_lora_and_ablations.sh         # Cloud 4090 D π0.5 LoRA all-linear 2K + OOD + ODE step runner
+│   ├── plot_pi05_results.py                   # Auto-generates Figs 10–11 from logs & CSVs
 │   ├── collect_dr_data.py                     # Closed-loop Mocap expert + joint-space verification + H.264 DR writer
 │   ├── merge_lerobot_datasets.py              # Single-thread PyArrow+PyAV dataset merger -> Mix-100 LeRobotDataset v3.0
 │   ├── plot_ablations.py                      # Auto-generates Figs 1–5 directly from results.json
@@ -113,13 +132,11 @@ aloha-lerobot-act-robustness/
 │   ├── run_smolvla_comparison.ps1             # Controlled SmolVLA Base / 1K / 5K dual-seed evaluation runner
 │   ├── summarize_smolvla_budget.py            # Parses SmolVLA training logs & eval JSONs into Figs 6–7 + summary CSV/JSON
 │   ├── train_reacher_ppo.py                   # Reproducible Stable-Baselines3 PPO baseline on MuJoCo Reacher-v5
-│   ├── run_ablation_queue.ps1                 # Unattended 5K-resume queue: Day 2–3 ACT ablations
-│   ├── run_day4_queue.ps1                     # Unattended queue: ACT Photo-Only + Diffusion Policy 20K + Hz benchmarks
-│   ├── run_day5_queue.ps1                     # Unattended queue: AlohaInsertion-v0 ACT 10K + Diffusion 20K
-│   └── run_mix100_queue.ps1                   # Unattended queue: Mix-100 merge + 20K ACT Photo training & OOD eval
+│   └── run_*_queue.ps1                        # Unattended 5K-resume queues for ACT, Diffusion, Insertion & Mix-100
 ├── .gitignore
 ├── LICENSE
-└── README.md
+├── README.md                                  # English README
+└── README_zh.md                               # 简体中文 README
 ```
 
 ### Core Engineering Design Highlights
