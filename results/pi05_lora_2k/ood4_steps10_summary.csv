@@ -1,0 +1,5 @@
+condition,num_inference_steps,n_episodes,n_success,success_rate,avg_max_reward,avg_sum_reward,avg_smoothness_d2,avg_step_ms,effective_hz,max_chunk_ms,mean_replan_ms
+id,10,20,15,75.0,3.3,152.5,0.001479,24.834,40.27,505.47,28.79
+ood_pos,10,20,1,5.0,0.45,17.65,0.002834,23.169,43.16,437.67,29.53
+visual_perturb,10,20,6,30.0,1.8,63.5,0.002087,14.191,70.47,388.41,42.69
+physics_perturb,10,20,0,0.0,0.0,0.0,0.00699,23.303,42.91,422.45,31.49

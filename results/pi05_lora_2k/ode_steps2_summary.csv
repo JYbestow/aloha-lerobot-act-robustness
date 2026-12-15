@@ -1,0 +1,2 @@
+condition,num_inference_steps,n_episodes,n_success,success_rate,avg_max_reward,avg_sum_reward,avg_smoothness_d2,avg_step_ms,effective_hz,max_chunk_ms,mean_replan_ms
+id,2,20,18,90.0,3.75,186.85,0.00104,20.308,49.24,190.95,24.54
