@@ -1,0 +1,5 @@
+env,seed,trained_steps,stage,mean_return,std_return,episodes
+Reacher-v5,42,100352,before,-13.832,5.426,10
+Reacher-v5,42,100352,after,-9.067,2.928,10
+Reacher-v5,43,100352,before,-11.865,5.536,10
+Reacher-v5,43,100352,after,-8.365,3.704,10

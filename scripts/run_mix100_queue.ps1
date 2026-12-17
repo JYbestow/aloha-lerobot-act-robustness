@@ -2,8 +2,8 @@ $ErrorActionPreference = "Continue"
 
 $LerobotTrain = "D:\envs\lerobot-py312-cu128\Scripts\lerobot-train.exe"
 $PythonExe = "D:\envs\lerobot-py312-cu128\Scripts\python.exe"
-$MergeScript = "D:\embodied_proj\aloha-lerobot-act-robustness\scripts\merge_lerobot_datasets.py"
-$EvalScript = "D:\embodied_proj\aloha-lerobot-act-robustness\scripts\eval_perturbed.py"
+$MergeScript = Join-Path $PSScriptRoot "merge_lerobot_datasets.py"
+$EvalScript = Join-Path $PSScriptRoot "eval_perturbed.py"
 $LogFile = "D:\embodied_proj\outputs\mix100_queue.log"
 
 $env:HF_HUB_DISABLE_XET = "1"

@@ -16,7 +16,7 @@ plt.rcParams.update({
 })
 
 bak = Path(r"D:\embodied_proj\outputs\pi05_autodl_backup\pi05_exp\outputs")
-pub_fig = Path(r"D:\embodied_proj\aloha-lerobot-act-robustness\figures")
+pub_fig = Path(__file__).resolve().parent.parent / "figures"
 pub_fig.mkdir(parents=True, exist_ok=True)
 
 def parse_train_log(path: Path):

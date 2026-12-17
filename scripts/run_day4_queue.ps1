@@ -2,7 +2,7 @@ $ErrorActionPreference = "Continue"
 
 $LerobotTrain = "D:\envs\lerobot-py312-cu128\Scripts\lerobot-train.exe"
 $PythonExe = "D:\envs\lerobot-py312-cu128\Scripts\python.exe"
-$EvalScript = "D:\embodied_proj\aloha-lerobot-act-robustness\scripts\eval_perturbed.py"
+$EvalScript = Join-Path $PSScriptRoot "eval_perturbed.py"
 $LogFile = "D:\embodied_proj\outputs\day4_queue.log"
 
 $env:HF_HUB_DISABLE_XET = "1"

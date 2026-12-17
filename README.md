@@ -355,9 +355,10 @@ uv venv lerobot-py312-cu128 --python 3.12
 .\lerobot-py312-cu128\Scripts\Activate.ps1
 uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 
-# Clone LeRobot, apply Windows compatibility patch, and install with ALOHA support
+# Clone LeRobot at the verified 0.7.1 commit, apply Windows compatibility patch, and install with ALOHA support
 git clone https://github.com/huggingface/lerobot.git
 cd lerobot
+git checkout 56d1c5b
 git apply ..\aloha-vla-manipulation-benchmark\patches\lerobot_windows_compat.patch
 uv pip install -e ".[aloha]"
 ```

@@ -1,12 +1,10 @@
-"""Synthesize 3 side-by-side comparison GIFs for the portfolio README & study handbook."""
+"""Synthesize 3 side-by-side comparison GIFs for the benchmark README."""
 
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 
-REPO_FIG_DIR = Path(r"D:\embodied_proj\aloha-lerobot-act-robustness\figures")
-DOC_FIG_DIR = Path(r"d:\document\已用\2026冬\具身智能\figures")
+REPO_FIG_DIR = Path(__file__).resolve().parent.parent / "figures"
 FONT_PATH = "C\\:/Windows/Fonts/arial.ttf"
 
 PAIRS = [
@@ -87,7 +85,6 @@ def make_gif(spec: dict) -> Path:
 
     out_path = REPO_FIG_DIR / spec["name"]
     REPO_FIG_DIR.mkdir(parents=True, exist_ok=True)
-    DOC_FIG_DIR.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as tmpdir:
         palette = Path(tmpdir) / "palette.png"
@@ -123,7 +120,6 @@ def make_gif(spec: dict) -> Path:
         ]
         subprocess.run(cmd_pass2, check=True)
 
-    shutil.copy2(out_path, DOC_FIG_DIR / spec["name"])
     return out_path
 
 
@@ -131,7 +127,7 @@ def main():
     for spec in PAIRS:
         out_path = make_gif(spec)
         size_mb = out_path.stat().st_size / (1024 * 1024)
-        print(f"Generated {out_path.name}: {size_mb:.2f} MB -> mirrored to {DOC_FIG_DIR / out_path.name}")
+        print(f"Generated {out_path.name}: {size_mb:.2f} MB -> {out_path}")
 
 
 if __name__ == "__main__":

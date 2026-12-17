@@ -1,15 +1,12 @@
-"""Generate publication-grade ablation and failure-analysis figures for ACT experiments.
+"""Generate publication-grade ablation and failure-analysis figures for ACT & Diffusion experiments.
 
-Reads verified results.json files directly from D:\\embodied_proj\\outputs\\ and writes
-300-DPI PNG figures to:
-  1. D:\\embodied_proj\\aloha-lerobot-act-robustness\\figures\\
-  2. d:\\document\\已用\\2026冬\\具身智能\\figures\\
+Reads verified results.json files from OUTPUTS_ROOT and writes 300-DPI PNG figures
+into the repository's figures/ directory.
 """
 
 from __future__ import annotations
 
 import json
-import shutil
 from collections import Counter
 from pathlib import Path
 
@@ -19,8 +16,7 @@ import matplotlib.ticker as mticker
 import numpy as np
 
 OUTPUTS_ROOT = Path(r"D:\embodied_proj\outputs")
-REPO_FIG_DIR = Path(r"D:\embodied_proj\aloha-lerobot-act-robustness\figures")
-DOC_FIG_DIR = Path(r"d:\document\已用\2026冬\具身智能\figures")
+REPO_FIG_DIR = Path(__file__).resolve().parent.parent / "figures"
 
 # Okabe-Ito / Nature-inspired colorblind-safe palette
 C_BLUE = "#0072B2"
@@ -92,13 +88,10 @@ def load_all_results() -> dict[str, dict[str, dict]]:
 
 def save_and_mirror(fig: plt.Figure, filename: str) -> Path:
     REPO_FIG_DIR.mkdir(parents=True, exist_ok=True)
-    DOC_FIG_DIR.mkdir(parents=True, exist_ok=True)
     out_repo = REPO_FIG_DIR / filename
-    out_doc = DOC_FIG_DIR / filename
     fig.savefig(out_repo, dpi=300, bbox_inches="tight", pad_inches=0.2)
     plt.close(fig)
-    shutil.copy2(out_repo, out_doc)
-    print(f"Saved: {out_repo}  ->  mirrored to {out_doc}")
+    print(f"Saved: {out_repo}")
     return out_repo
 
 

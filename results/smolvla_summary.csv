@@ -1,0 +1,6 @@
+run_name,train_steps,seed_range,n_episodes,n_success,pc_success,avg_max_reward,avg_sum_reward
+smolvla_base_seed1000,0,1000..1019,20,0,0.0,0.0,0.0
+smolvla_1k_seed1000,1000,1000..1019,20,0,0.0,0.15,0.3
+smolvla_5k_seed1000,5000,1000..1019,20,9,45.0,2.4,76.55
+smolvla_base_seed2000,0,2000..2019,20,0,0.0,0.0,0.0
+smolvla_5k_seed2000,5000,2000..2019,20,6,30.0,1.95,57.9
