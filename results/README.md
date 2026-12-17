@@ -1,6 +1,6 @@
-# Verified Benchmark Evaluation Records
+# Evaluation Results
 
-Raw and consolidated deterministic evaluation outputs backing Figs 1–11 and all README tables:
+Raw and summary deterministic evaluation outputs backing Figs 1–11 and the README tables:
 
 ## 1. ACT, Diffusion Policy, `Mix-100` & `AlohaInsertion-v0` (RTX 5060 8 GB)
 | File | Scope | Rows |
