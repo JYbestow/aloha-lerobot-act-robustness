@@ -115,7 +115,7 @@ aloha-vla-manipulation-benchmark/
 │   └── fig11_pi05_ode_step_ablation.png       # π0.5 Flow-Matching ODE 步数（10/5/2）vs Diffusion 断崖
 ├── patches/
 │   └── lerobot_windows_compat.patch           # LeRobot 0.7.1 原生 Windows + libdav1d 4 文件补丁
-├── results/                                   # π0.5 阶段 1/2 与 OOD/ODE 步数消融原始 JSON/CSV
+├── results/                                   # 全套实验汇总与原始 CSV/JSON 成绩单（ACT / Diffusion / π0.5 / SmolVLA / PPO）
 ├── scripts/
 │   ├── eval_perturbed.py                      # 4 工况 OOD 评测器（ACT & Diffusion，双任务）
 │   ├── eval_pi05_ood_and_steps.py             # π0.5 PEFT 合并加载 + 4 工况 OOD + ODE 步数消融评测器

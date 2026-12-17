@@ -115,8 +115,11 @@ aloha-vla-manipulation-benchmark/
 │   └── fig11_pi05_ode_step_ablation.png       # π0.5 Flow-Matching ODE steps (10/5/2) vs Diffusion cliff
 ├── patches/
 │   └── lerobot_windows_compat.patch           # 4-file (+21/-10 LOC) Windows + libdav1d patch for LeRobot 0.7.1
-├── results/                                   # Raw JSON/CSV records for π0.5 stage-1/2, 4-cond OOD & ODE step ablations
+├── results/                                   # Consolidated CSV/JSON benchmark records (ACT, Diffusion, π0.5, SmolVLA, PPO)
 │   ├── README.md
+│   ├── act_diffusion_summary.csv              # 70-row summary across all 26 ACT / Diffusion / Mix-100 / Insertion runs
+│   ├── smolvla_summary.csv                    # SmolVLA Base / 1K / 5K dual-seed evaluations
+│   ├── ppo_reacher_summary.csv                # PPO Reacher-v5 dual-seed before/after records
 │   ├── pi05_stage1/
 │   └── pi05_lora_2k/
 ├── scripts/
