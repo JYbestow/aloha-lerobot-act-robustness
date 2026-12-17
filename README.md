@@ -97,7 +97,7 @@ All clips are synchronized side-by-side (`2×` playback, 15 fps, two-pass FFmpeg
 ## 🧩 Repository Structure & Engineering Modules
 
 ```text
-aloha-lerobot-act-robustness/
+aloha-vla-manipulation-benchmark/
 ├── figures/                                   # 11 publication-grade PNGs + 3 side-by-side GIFs
 │   ├── gif1_ood_physics_baseline_vs_dr.gif
 │   ├── gif2_act_vs_diffusion_transfer.gif
@@ -358,7 +358,7 @@ uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu
 # Clone LeRobot, apply Windows compatibility patch, and install with ALOHA support
 git clone https://github.com/huggingface/lerobot.git
 cd lerobot
-git apply ..\aloha-lerobot-act-robustness\patches\lerobot_windows_compat.patch
+git apply ..\aloha-vla-manipulation-benchmark\patches\lerobot_windows_compat.patch
 uv pip install -e ".[aloha]"
 ```
 

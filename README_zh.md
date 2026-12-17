@@ -97,7 +97,7 @@
 ## 🧩 仓库结构与核心工程模块
 
 ```text
-aloha-lerobot-act-robustness/
+aloha-vla-manipulation-benchmark/
 ├── figures/                                   # 11 张 300-DPI 论文级图表 + 3 个并排对比 GIF
 │   ├── gif1_ood_physics_baseline_vs_dr.gif
 │   ├── gif2_act_vs_diffusion_transfer.gif
