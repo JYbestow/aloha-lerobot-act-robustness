@@ -113,8 +113,8 @@ ax2 = ax.twinx()
 ax2.spines["top"].set_visible(False)
 ax2.plot(x, p99, color="#D55E00", marker="o", lw=2.5, ms=8, label="p99 Chunk Latency (ms)")
 for xi, val in zip(x, p99):
-    ax2.text(xi, val + 22, f"{val:.0f} ms", ha="center", va="bottom", fontsize=8.5, color="#D55E00", fontweight="bold")
-ax2.set_ylim(0, 620)
+    ax2.text(xi, val + 18, f"{val:.0f} ms", ha="center", va="bottom", fontsize=8.5, color="#D55E00", fontweight="bold")
+ax2.set_ylim(0, 560)
 ax2.set_ylabel("p99 Chunk Latency (ms, ↓ better)", color="#D55E00", fontweight="bold")
 
 # Panel B: Latency-Smoothness Tradeoff: Flow Matching (π0.5) vs Diffusion Policy
@@ -130,10 +130,18 @@ pts = [
 for name, lat, d2, col, mk in pts:
     sz = 200 if mk == "*" else 110
     ax.scatter(lat, d2, color=col, marker=mk, s=sz, zorder=5, edgecolors="black", linewidths=0.7)
-    dx = 18 if lat < 750 else -160
-    dy = 0.00025 if "ODE-10" not in name else 0.0003
-    if "DDIM-16" in name:
-        dy = -0.00055
+    if "DDPM-100" in name:
+        dx, dy = -250, -0.00022
+    elif "DDIM-16" in name:
+        dx, dy = 26, 0.00002
+    elif "ODE-10" in name:
+        dx, dy = -25, -0.00068
+    elif "ODE-5" in name:
+        dx, dy = 18, 0.00045
+    elif "ODE-2" in name:
+        dx, dy = -45, -0.00072
+    else:  # ACT Photo RHC-20
+        dx, dy = 12, 0.00042
     ax.annotate(name, (lat, d2), xytext=(lat + dx, d2 + dy), fontsize=8, fontweight="bold", color=col)
 # Arrow showing Diffusion degradation vs Flow Matching stability
 ax.annotate("", xy=(140, 0.0041), xytext=(900, 0.00055), arrowprops=dict(arrowstyle="->", color="#D55E00", ls="--", lw=1.4, alpha=0.7))

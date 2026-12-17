@@ -15,9 +15,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--steps", type=int, default=100_000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--output_root", type=str, default="outputs")
     args = parser.parse_args()
 
-    output_dir = Path(r"D:\embodied_proj\outputs") / f"ppo_reacher_seed_{args.seed}_steps_{args.steps}"
+    output_dir = Path(args.output_root) / f"ppo_reacher_seed_{args.seed}_steps_{args.steps}"
     output_dir.mkdir(parents=True, exist_ok=True)
 
     train_env = Monitor(gym.make("Reacher-v5"), filename=str(output_dir / "train"))

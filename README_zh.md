@@ -332,7 +332,7 @@ aloha-lerobot-act-robustness/
 - **π0.5 云端 LoRA 微调 + OOD + ODE 步数消融**：`bash scripts/run_pi05_lora_and_ablations.sh`（需先设置 `HF_TOKEN`）
 - **SmolVLA 双 seed 预算对比**：`powershell -File scripts/run_smolvla_comparison.ps1`
 - **PPO `Reacher-v5` 基线**：`python scripts/train_reacher_ppo.py --steps 100000 --seed 42`
-- **重绘全部图表与动图**：`python scripts/plot_ablations.py`、`python scripts/plot_pi05_results.py`、`python scripts/make_comparison_gifs.py`
+- **重绘全部图表与动图**：`python scripts/plot_ablations.py`、`python scripts/plot_pi05_results.py`、`python scripts/make_comparison_gifs.py`（*注：批量队列与画图脚本默认指向作者本地 `outputs/` 路径，复现前请按需修改脚本顶部路径常量*）
 
 ---
 

@@ -10,7 +10,7 @@
 [![PyTorch 2.11+cu128](https://img.shields.io/badge/PyTorch-2.11.0%2Bcu128-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![LeRobot 0.7.1](https://img.shields.io/badge/HuggingFace-LeRobot%200.7.1-FFD21E?logo=huggingface&logoColor=black)](https://github.com/huggingface/lerobot)
 [![MuJoCo / gym_aloha](https://img.shields.io/badge/Sim-MuJoCo%20%2F%20gym__aloha-0072B2)](https://github.com/huggingface/gym-aloha)
-[![GPU RTX 5060 8GB](https://img.shields.io/badge/GPU-RTX%205060%20Laptop%208GB%20(sm__120)-76B900?logo=nvidia&logoColor=white)](#hardware--environment)
+[![GPU RTX 5060 8GB / 4090D 24GB](https://img.shields.io/badge/GPU-RTX%205060%208GB%20%2F%204090D%2024GB-76B900?logo=nvidia&logoColor=white)](#-hardware--environment)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [Visual Demos](#-visual-demos-side-by-side) ·
@@ -27,9 +27,9 @@
 
 ## Overview
 
-Most entry-level robotic manipulation demos stop at running an official checkpoint on an in-distribution (ID) scene. This repository builds a **complete, reproducible visuomotor imitation-learning engineering & evaluation loop** on dual-arm MuJoCo ALOHA (`AlohaTransferCube-v0` and contact-rich `AlohaInsertion-v0`), executed end-to-end on native Windows with a single **8 GB RTX 5060 Laptop GPU** (`sm_120`):
+Most entry-level robotic manipulation demos stop at running an official checkpoint on an in-distribution (ID) scene. This repository builds a **complete, reproducible visuomotor imitation-learning & VLA engineering benchmark** on dual-arm MuJoCo ALOHA (`AlohaTransferCube-v0` and contact-rich `AlohaInsertion-v0`), executed primarily on native Windows with a single **8 GB RTX 5060 Laptop GPU** (`sm_120`), with the **4.14B π0.5** extension benchmarked on a single **24 GB RTX 4090 D GPU**:
 
-1. **Controllable 4-Condition OOD Evaluator** ([eval_perturbed.py](scripts/eval_perturbed.py)): Orthogonally injects **spatial OOD**, **visual perturbations** (photometric shift + Gaussian noise + `±8 px` translation jitter), and **physics perturbations** (`0.35` low friction + `2×–3×` heavier payload + `0.85×` actuator gain decay) while logging stage rewards (`R0/R1/R2/R4`), second-order action smoothness (`d2`), GPU-synchronized effective frequency (`Hz`), and `p99` chunk-replanning latency.
+1. **Controllable 4-Condition OOD Evaluator** ([eval_perturbed.py](scripts/eval_perturbed.py)): Orthogonally injects **spatial OOD**, **visual perturbations** (photometric shift + Gaussian noise + `±8 px` translation jitter), and **physics perturbations** (`0.35` low friction + `2×–3×` heavier payload + `0.85×` actuator gain decay) while logging stage rewards (`R0/R1/R2/R4`), second-order action smoothness (`d2`), GPU-synchronized effective policy throughput (`step/s`), and `p99` chunk-replanning latency.
 2. **Closed-Loop Domain Randomization (DR) Data Pipeline** ([collect_dr_data.py](scripts/collect_dr_data.py) & [merge_lerobot_datasets.py](scripts/merge_lerobot_datasets.py)): Generates 14-DoF bimanual trajectories with a real-time Mocap scripted expert, converts gripper commands into real clamping forces (`normalize_puppet_gripper_position`), verifies closed-loop joint-space execution (`max_reward == 4`), filters **50 verified DR episodes** from 523 attempts, and streams a unified **100-episode H.264 `LeRobotDataset v3.0`** (`Mix-100`).
 3. **Systematic Mechanism Ablation & Head-to-Head Policy Benchmark**: Quantifies ACT (`chunk_size`, `Open-Loop` vs. `RHC-20` vs. `Temporal Ensembling`, data scaling $N \in \{10, 25, 50\}$, photometric-only vs. affine augmentation, `Mix-100`) against **Diffusion Policy** (`DDPM-100` vs. `DDIM-16`) across both handover and millimeter-scale peg-in-hole assembly.
 4. **Native Windows + Blackwell (`sm_120`) Compatibility Patch** ([patches/lerobot_windows_compat.patch](patches/lerobot_windows_compat.patch)): Minimal 4-file patch (`+21 / -10` LOC) resolving Hub `WindowsPath` backslash bugs, symlink `WinError 1314`, OpenBLAS multiprocessing crashes, and PyAV `libdav1d` multi-threaded native OOM.
@@ -420,7 +420,10 @@ python scripts/eval_perturbed.py `
   --output_dir outputs/eval_insertion_diff_ddim16
 
 # Regenerate all 300-DPI charts and side-by-side comparison GIFs
+# (Note: plotting & queue scripts default to the author's local outputs/ paths;
+#  update the top-level path constants in each script before running on your own outputs.)
 python scripts/plot_ablations.py
+python scripts/plot_pi05_results.py
 python scripts/make_comparison_gifs.py
 ```
 
