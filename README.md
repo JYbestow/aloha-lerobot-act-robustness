@@ -324,7 +324,7 @@ To complement the ACT vs. Diffusion Policy benchmark, we evaluate **4.14B π0.5*
 
 ---
 
-## 🛠️ Engineering Post-Mortem & Pitfall Log
+## 🔧 Engineering Post-Mortem & Pitfall Log
 
 ### A. Policy & Sim2Real Diagnostic Findings
 

@@ -309,7 +309,7 @@ aloha-lerobot-act-robustness/
 
 ---
 
-## 🛠️ 工程排障与失败归因日志
+## 🔧 工程排障与失败归因日志
 
 ### A. 策略与 Sim-to-Real 诊断发现
 1. **`RandomAffine` 破坏像素-关节对齐**：LeRobot 默认 `ImageTransformsConfig` 包含未同步变换关节标签的 `affine`（`±5°` 旋转 + `±5%` 平移），造成 **4.9× 抖动暴涨**；切为纯光度增强后抖动立刻下降 **57%** 并将 ACT RHC-20 推至 **100% ID**。
